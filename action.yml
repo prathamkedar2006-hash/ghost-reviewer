@@ -1,0 +1,39 @@
+name: Ghost Reviewer
+description: Comments on pull requests with the history of the lines they change, and warns when a line was added to fix a bug.
+author: prathamkedar2006-hash
+
+branding:
+  icon: clock
+  color: purple
+
+inputs:
+  github-token:
+    description: Token used to read history and post the comment. The default workflow token is enough.
+    required: false
+    default: ${{ github.token }}
+  extra-risk-words:
+    description: Comma-separated extra words that mark a line as risky (for example "payment, race condition").
+    required: false
+    default: ""
+  max-links:
+    description: Most related issues to link per line.
+    required: false
+    default: "3"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/github-script@v8
+      env:
+        GHOST_ACTION_PATH: ${{ github.action_path }}
+        GHOST_EXTRA_RISK_WORDS: ${{ inputs.extra-risk-words }}
+        GHOST_MAX_LINKS: ${{ inputs.max-links }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const path = require("path");
+          const run = require(path.join(process.env.GHOST_ACTION_PATH, "src", "ghost-reviewer.js"));
+          await run({ github, context, core }, {
+            extraRiskWords: process.env.GHOST_EXTRA_RISK_WORDS,
+            maxLinks: process.env.GHOST_MAX_LINKS
+          });
